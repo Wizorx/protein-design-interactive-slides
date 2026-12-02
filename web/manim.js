@@ -18,6 +18,7 @@
 //       },
 //     ],
 //     scene: { frameWidth: 16, frameHeight: 9 },             // optional: M.Scene options (these are the defaults)
+//     three: { phi: 70 * DEG, theta: -60 * DEG },           // optional: a M.ThreeDScene with this camera instead
 //   });
 //
 // and in the slide's mount():
@@ -35,9 +36,12 @@
   // Every leaf animation of a group (AnimationGroup, LaggedStart, Succession), for the instant path.
   const leaves = (a) => (a && Array.isArray(a.animations) ? a.animations.flatMap(leaves) : [a]);
 
-  function manim(host, { build, steps, scene: options = {} }) {
+  function manim(host, { build, steps, scene: options = {}, three = null }) {
     const M = window.ManimWeb, P = window.Deck.palette;
-    const scene = new M.Scene(host, { backgroundOpacity: 0, frameWidth: 16, frameHeight: 9, ...options });
+    // three: { phi, theta, distance, ... } makes it a M.ThreeDScene (3D mobjects, a perspective camera that
+    // steps can move with scene.moveCamera; MathTex labels go in with scene.addFixedInFrameMobjects)
+    const Kind = three ? M.ThreeDScene : M.Scene;
+    const scene = new Kind(host, { backgroundOpacity: 0, frameWidth: 16, frameHeight: 9, ...(three || {}), ...options });
     let objects = null, at = 0, want = null, running = null, dead = false;
 
     // Applying a step at once: begin every animation, put it at its end and let it tidy the scene, as play()

@@ -17,10 +17,11 @@ refresh the browser. Decks work offline and straight from disk (`file://`).
 | --- | --- |
 | `web/deck.js` | The runtime: slide registry, steps, section footer, themes, laser pointer, click navigation, WebGL budget. Also `Deck.show` and `Deck.points`. |
 | `web/deck.css` | **The design language**: type scale, colours, layout grid, footer, step reveals, points column, chart layout. |
-| `web/manim.js` | `Deck.manim`: a manim-web scene that plays one step per click. |
+| `web/manim.js` | `Deck.manim`: a manim-web scene that plays one step per click; `three: {phi, theta, distance}` makes it a `ThreeDScene`. |
 | `web/plots.js` | `Deck.groupedBars`: the one bar-chart layout. |
 | `web/addons/` | The 3D add-on: `molstar.js` (a Mol*-like look), `cartoon.js` (protein cartoons), `turntable.js` (drag/zoom/rock stage with camera moves), `atoms.js` (ball-and-stick, target cages). Only talks that show molecules load these. |
 | `talks/<name>/` | One talk: `index.html` (the slide order), `slides/*.js`, `data/*.js`. `talks/example/` shows every feature. |
+| `talks/eletro1-*` | The Eletromagnetismo I decks (Griffiths ch. 3–6). `eletro1-common/eletro.js` is their shared helper (`Eletro.slide`, title/outline, `Eletro.streams`, `Eletro.vertical`, `Eletro.tx`, `Eletro.cam`); its header lists the manim-web pitfalls found while building them. |
 | `tools/` | `check_deck.py` (headless check of a deck), `export_pdf.py` (a PDF of pictures, per slide or per click), `build_site.sh` (the published site), `deploy_pages.sh` (manual upload to Cloudflare Pages), `prep_protein.py` (structure → cartoon data), `prep_amino_acids.py` (the alphabet slides' RDKit drawings and 3D stretch), `vendor_manim_web.sh`. |
 | `vendor/` | manim-web, Reveal.js, the Lato font — each with its licence. Never load anything from a CDN. |
 
@@ -123,6 +124,19 @@ return { enter(step, animate) { Deck.show(frame, step, animate); return stage.go
   and works offline). Prefer HTML for long text; keep manim text for things that move.
 - The manim-web API mirrors Python manim (camelCase: `getRiemannRectangles`, `moveTo`, `nextTo`). Its type
   declarations are in the npm package (`npm pack manim-web@0.39.4`) when you need an exact signature.
+- **3D**: `Deck.manim(host, { three: { phi, theta, distance }, ... })` builds a `M.ThreeDScene` (Surface3D, Sphere,
+  Arrow3D, TubeFromPoints, ThreeDAxes…). Set the camera again in `build()` (a rebuild does not reset it); in the
+  instant path set orientations directly (`setCameraOrientation`) instead of `moveCamera`. Labels that must stay
+  put while the camera turns go in with `scene.addFixedInFrameMobjects`. A second `rotate()` on a mobject composes
+  in its own frame: to stand a 2D figure up in the plane at azimuth `az`, rotate about z by `az` first, then about x.
+- Pitfalls: a `MathTex` inside a `VGroup` loses its position (add it on its own); `axes.getAxisLabels` misplaces
+  labels; `\mathcal`, `\mathscr`, `\ell` and `\boldsymbol` need MathJax fonts that cannot load offline;
+  `Dot3D` warns (use a small `Sphere`); `DashedVMobject` dashes its source's untransformed points (build at
+  the origin, then move); `Surface3D`'s `opacity` does not make it see-through; `FadeIn` resets a 3D solid
+  (`Sphere`, `Box3D`…) to opacity 1 (animate its `opacity` with `UpdateFromAlphaFunc` instead); accented letters
+  inside `\text{}` make MathJax load a font it cannot get offline; in a `ThreeDScene` HUD every object is drawn at
+  `renderOrder` 0 with depth testing, so a `BackgroundRectangle` behind a fixed-in-frame label needs a lower
+  `renderOrder` and no depth write, or it may cover the label.
 
 ## The 3D add-on
 
